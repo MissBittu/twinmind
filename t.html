@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TwinMind — Live Suggestions</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Syne:wght@400;600;700;800&display=swap"
+        rel="stylesheet" />
+    <style>
+        :root {
+            --bg: #0a0c0f;
+            --surface: #111318;
+            --surface2: #181c23;
+            --border: #1e2330;
+            --border2: #252c3a;
+            --text: #e2e8f0;
+            --text2: #8b95a8;
+            --text3: #4a5568;
+            --accent: #3b82f6;
+            --accent2: #60a5fa;
+            --green: #10b981;
+            --amber: #f59e0b;
+            --red: #ef4444;
+            --purple: #8b5cf6;
+            --teal: #14b8a6;
+            --mono: 'JetBrains Mono', monospace;
+            --sans: 'Syne', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--sans);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* TOPBAR */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 20px;
+            height: 52px;
+            border-bottom: 1px solid var(--border);
+            background: var(--surface);
+            flex-shrink: 0;
+            gap: 12px;
+        }
+
+        .topbar-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: -0.3px;
+        }
+
+        .topbar-brand .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--accent);
+            animation: pulse-dot 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-dot {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.7);
+            }
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-sm {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            color: var(--text2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            cursor: pointer;
+            transition: all .15s;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-sm:hover {
+            background: var(--border2);
+            color: var(--text);
+        }
+
+        .btn-sm.accent {
+            background: var(--accent);
+            color: #fff;
+            border-color: var(--accent);
+        }
+
+        .btn-sm.accent:hover {
+            background: var(--accent2);
+        }
+
+        /* MAIN LAYOUT */
+        .main {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            flex: 1;
+            overflow: hidden;
+            gap: 0;
+        }
+
+        .col {
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            overflow: hidden;
+        }
+
+        .col:last-child {
+            border-right: none;
+        }
+
+        .col-header {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            background: var(--surface);
+        }
+
+        .col-header-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 1.5px;
+            color: var(--text3);
+            text-transform: uppercase;
+        }
+
+        .col-header-left .num {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .col-header-right {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text3);
+            letter-spacing: 0.5px;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-family: var(--mono);
+            font-size: 10px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--text3);
+        }
+
+        .status-dot.recording {
+            background: var(--red);
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.3;
+            }
+        }
+
+        .col-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 0;
+        }
+
+        .col-body::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .col-body::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .col-body::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 2px;
+        }
+
+        /* COL 1: MIC & TRANSCRIPT */
+        .mic-area {
+            padding: 20px 16px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+
+        .mic-btn {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            border: 2px solid var(--border2);
+            background: var(--surface2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+            position: relative;
+        }
+
+        .mic-btn:hover {
+            border-color: var(--accent);
+            background: #1a2035;
+        }
+
+        .mic-btn.active {
+            border-color: var(--red);
+            background: rgba(239, 68, 68, 0.1);
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+            animation: mic-ring 1.5s ease-in-out infinite;
+        }
+
+        @keyframes mic-ring {
+            0% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4);
+            }
+
+            70% {
+                box-shadow: 0 0 0 12px rgba(239, 68, 68, 0);
+            }
+
+            100% {
+                box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+            }
+        }
+
+        .mic-btn svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .mic-hint {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text3);
+            text-align: center;
+            letter-spacing: 0.3px;
+        }
+
+        .transcript-chunks {
+            padding: 12px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .transcript-chunk {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: var(--mono);
+            font-size: 11.5px;
+            line-height: 1.7;
+            color: var(--text2);
+            animation: fade-in .3s ease;
+        }
+
+        .transcript-chunk .chunk-time {
+            font-size: 9px;
+            color: var(--text3);
+            margin-bottom: 5px;
+            letter-spacing: 0.5px;
+        }
+
+        .transcript-chunk.current {
+            border-color: var(--border2);
+            color: var(--text);
+        }
+
+        .transcript-empty {
+            padding: 32px 16px;
+            text-align: center;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text3);
+            line-height: 1.8;
+        }
+
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        /* Waveform */
+        .waveform {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            height: 20px;
+        }
+
+        .wave-bar {
+            width: 3px;
+            border-radius: 2px;
+            background: var(--red);
+            animation: wave 0.8s ease-in-out infinite;
+            height: 4px;
+        }
+
+        .wave-bar:nth-child(1) {
+            animation-delay: 0s;
+        }
+
+        .wave-bar:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .wave-bar:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .wave-bar:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .wave-bar:nth-child(5) {
+            animation-delay: 0.2s;
+        }
+
+        .wave-bar:nth-child(6) {
+            animation-delay: 0.1s;
+        }
+
+        .wave-bar:nth-child(7) {
+            animation-delay: 0s;
+        }
+
+        @keyframes wave {
+
+            0%,
+            100% {
+                height: 4px;
+            }
+
+            50% {
+                height: 16px;
+            }
+        }
+
+        .waveform.hidden {
+            display: none;
+        }
+
+        /* COL 2: LIVE SUGGESTIONS */
+        .suggestions-toolbar {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-shrink: 0;
+            background: var(--surface);
+            gap: 8px;
+        }
+
+        .btn-reload {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            color: var(--text2);
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-family: var(--mono);
+            font-size: 10px;
+            cursor: pointer;
+            transition: all .15s;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-reload:hover {
+            background: var(--border2);
+            color: var(--text);
+        }
+
+        .btn-reload:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-reload svg {
+            transition: transform .3s;
+        }
+
+        .btn-reload.spinning svg {
+            animation: spin 0.7s linear infinite;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .next-refresh {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text3);
+        }
+
+        .suggestions-list {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .suggestion-batch {
+            animation: fade-in .4s ease;
+        }
+
+        .batch-label {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--text3);
+            letter-spacing: 1px;
+            margin-bottom: 6px;
+            padding-left: 2px;
+            text-transform: uppercase;
+        }
+
+        .batch-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .suggestion-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all .15s;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .suggestion-card:hover {
+            border-color: var(--border2);
+            background: #1a1f2c;
+            transform: translateX(2px);
+        }
+
+        .suggestion-card.faded {
+            opacity: 0.45;
+        }
+
+        .suggestion-card.faded:hover {
+            opacity: 0.75;
+        }
+
+        .card-type-badge {
+            flex-shrink: 0;
+            width: 60px;
+            text-align: center;
+            padding: 2px 0;
+            border-radius: 4px;
+            font-family: var(--mono);
+            font-size: 8.5px;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            margin-top: 1px;
+        }
+
+        .badge-question {
+            background: rgba(59, 130, 246, 0.15);
+            color: var(--accent2);
+        }
+
+        .badge-answer {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--green);
+        }
+
+        .badge-talking {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--amber);
+        }
+
+        .badge-factcheck {
+            background: rgba(239, 68, 68, 0.12);
+            color: #f87171;
+        }
+
+        .badge-clarify {
+            background: rgba(139, 92, 246, 0.15);
+            color: #a78bfa;
+        }
+
+        .badge-insight {
+            background: rgba(20, 184, 166, 0.15);
+            color: var(--teal);
+        }
+
+        .card-content {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.4;
+            margin-bottom: 4px;
+        }
+
+        .card-preview {
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text2);
+            line-height: 1.6;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .suggestions-empty {
+            padding: 40px 16px;
+            text-align: center;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text3);
+            line-height: 1.9;
+        }
+
+        .suggestions-empty .types {
+            margin-top: 12px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            justify-content: center;
+        }
+
+        .type-pill {
+            padding: 3px 8px;
+            border-radius: 20px;
+            font-size: 9px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .loading-suggestions {
+            padding: 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .skeleton {
+            border-radius: 8px;
+            background: linear-gradient(90deg, var(--surface2) 25%, var(--border) 50%, var(--surface2) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.2s infinite;
+        }
+
+        .skeleton-card {
+            height: 64px;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: 200% 0;
+            }
+
+            100% {
+                background-position: -200% 0;
+            }
+        }
+
+        /* COL 3: CHAT */
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .chat-messages::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--border2);
+            border-radius: 2px;
+        }
+
+        .chat-empty {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            text-align: center;
+            padding: 32px 20px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text3);
+            line-height: 1.9;
+            gap: 8px;
+        }
+
+        .chat-msg {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            animation: fade-in .25s ease;
+        }
+
+        .chat-msg-label {
+            font-family: var(--mono);
+            font-size: 9px;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+        }
+
+        .chat-msg.user .chat-msg-label {
+            color: var(--accent2);
+        }
+
+        .chat-msg.assistant .chat-msg-label {
+            color: var(--green);
+        }
+
+        .chat-msg-bubble {
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-family: var(--mono);
+            font-size: 12px;
+            line-height: 1.7;
+        }
+
+        .chat-msg.user .chat-msg-bubble {
+            background: rgba(59, 130, 246, 0.1);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            color: var(--text);
+        }
+
+        .chat-msg.assistant .chat-msg-bubble {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text2);
+        }
+
+        .chat-msg.assistant .chat-msg-bubble.streaming::after {
+            content: '▌';
+            color: var(--green);
+            animation: blink 0.7s infinite;
+        }
+
+        .chat-msg-time {
+            font-family: var(--mono);
+            font-size: 9px;
+            color: var(--text3);
+        }
+
+        .chat-input-area {
+            padding: 12px 14px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+            background: var(--surface);
+        }
+
+        .chat-input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            padding: 9px 12px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 12px;
+            resize: none;
+            outline: none;
+            transition: border-color .15s;
+            line-height: 1.5;
+            min-height: 38px;
+            max-height: 100px;
+        }
+
+        .chat-input:focus {
+            border-color: var(--accent);
+        }
+
+        .chat-input::placeholder {
+            color: var(--text3);
+        }
+
+        .btn-send {
+            background: var(--accent);
+            border: none;
+            color: #fff;
+            padding: 9px 14px;
+            border-radius: 6px;
+            font-family: var(--mono);
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all .15s;
+            letter-spacing: 0.3px;
+            white-space: nowrap;
+            align-self: flex-end;
+        }
+
+        .btn-send:hover {
+            background: var(--accent2);
+        }
+
+        .btn-send:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* SETTINGS MODAL */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .2s;
+        }
+
+        .modal-overlay.visible {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 12px;
+            width: min(660px, 94vw);
+            max-height: 85vh;
+            overflow-y: auto;
+            padding: 24px;
+            transform: translateY(10px);
+            transition: transform .2s;
+        }
+
+        .modal-overlay.visible .modal {
+            transform: none;
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text3);
+            cursor: pointer;
+            font-size: 20px;
+            line-height: 1;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .modal-close:hover {
+            background: var(--border);
+            color: var(--text);
+        }
+
+        .settings-section {
+            margin-bottom: 20px;
+        }
+
+        .settings-label {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text3);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+
+        .settings-input {
+            width: 100%;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 6px;
+            padding: 8px 10px;
+            color: var(--text);
+            font-family: var(--mono);
+            font-size: 11.5px;
+            line-height: 1.6;
+            outline: none;
+            resize: vertical;
+            transition: border-color .15s;
+        }
+
+        .settings-input:focus {
+            border-color: var(--accent);
+        }
+
+        .settings-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .settings-hint {
+            font-family: var(--mono);
+            font-size: 10px;
+            color: var(--text3);
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 20px;
+            padding-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Notifications */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 8px;
+            padding: 10px 16px;
+            font-family: var(--mono);
+            font-size: 11px;
+            color: var(--text);
+            z-index: 200;
+            transform: translateY(10px);
+            opacity: 0;
+            transition: all .2s;
+            max-width: 300px;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: none;
+        }
+
+        .toast.error {
+            border-color: rgba(239, 68, 68, 0.5);
+            color: #f87171;
+        }
+
+        .toast.success {
+            border-color: rgba(16, 185, 129, 0.4);
+            color: #34d399;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- TOPBAR -->
+    <div class="topbar">
+        <div class="topbar-brand">
+            <div class="dot"></div>
+            TwinMind
+            <span style="color:var(--text3);font-weight:400;font-size:12px;">— Live Suggestions</span>
+        </div>
+        <div class="topbar-actions">
+            <button class="btn-sm" onclick="openSettings()">⚙ Settings</button>
+            <button class="btn-sm" onclick="exportSession()">↓ Export</button>
+        </div>
+    </div>
+
+    <!-- MAIN -->
+    <div class="main">
+
+        <!-- COL 1: MIC & TRANSCRIPT -->
+        <div class="col">
+            <div class="col-header">
+                <div class="col-header-left">
+                    <span class="num">1.</span> Mic &amp; Transcript
+                </div>
+                <div class="status-badge" id="rec-status">
+                    <div class="status-dot" id="rec-dot"></div>
+                    <span id="rec-label" style="font-size:10px;font-family:var(--mono);color:var(--text3);">IDLE</span>
+                </div>
+            </div>
+            <div class="mic-area">
+                <button class="mic-btn" id="mic-btn" onclick="toggleMic()">
+                    <svg id="mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z" />
+                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                        <line x1="12" y1="19" x2="12" y2="23" />
+                        <line x1="8" y1="23" x2="16" y2="23" />
+                    </svg>
+                </button>
+                <div class="waveform hidden" id="waveform">
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                    <div class="wave-bar"></div>
+                </div>
+                <div class="mic-hint" id="mic-hint">Click mic to start recording</div>
+            </div>
+            <div class="col-body" id="transcript-body">
+                <div class="transcript-empty" id="transcript-empty">
+                    No transcript yet — start the mic.<br />
+                    <span style="opacity:0.5;">Chunks appear every ~30s</span>
+                </div>
+                <div id="transcript-chunks" class="transcript-chunks"></div>
+            </div>
+        </div>
+
+        <!-- COL 2: LIVE SUGGESTIONS -->
+        <div class="col">
+            <div class="col-header">
+                <div class="col-header-left">
+                    <span class="num">2.</span> Live Suggestions
+                </div>
+                <div class="col-header-right" id="batches-count">0 BATCHES</div>
+            </div>
+            <div class="suggestions-toolbar">
+                <button class="btn-reload" id="reload-btn" onclick="refreshSuggestions()">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 4v6h-6" />
+                        <path d="M1 20v-6h6" />
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                    </svg>
+                    Reload suggestions
+                </button>
+                <div class="next-refresh" id="next-refresh">auto-refresh in 30s</div>
+            </div>
+            <div class="col-body" id="suggestions-body">
+                <div class="suggestions-empty" id="suggestions-empty">
+                    Suggestions appear once recording starts.
+                    <div class="types">
+                        <span class="type-pill badge-question">question</span>
+                        <span class="type-pill badge-answer">answer</span>
+                        <span class="type-pill badge-talking">talking point</span>
+                        <span class="type-pill badge-factcheck">fact-check</span>
+                        <span class="type-pill badge-clarify">clarify</span>
+                        <span class="type-pill badge-insight">insight</span>
+                    </div>
+                </div>
+                <div id="suggestions-list" class="suggestions-list"></div>
+            </div>
+        </div>
+
+        <!-- COL 3: CHAT -->
+        <div class="col">
+            <div class="col-header">
+                <div class="col-header-left">
+                    <span class="num">3.</span> Chat (Detailed Answers)
+                </div>
+                <div class="col-header-right">SESSION-ONLY</div>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="chat-empty" id="chat-empty">
+                    <div>Click a suggestion or type below.</div>
+                    <div style="opacity:0.5;font-size:10px;">One continuous chat per session.</div>
+                </div>
+            </div>
+            <div class="chat-input-area">
+                <textarea class="chat-input" id="chat-input" rows="1" placeholder="Ask anything..."
+                    onkeydown="handleChatKey(event)" oninput="autoResize(this)"></textarea>
+                <button class="btn-send" id="send-btn" onclick="sendChat()">Send</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS MODAL -->
+    <div class="modal-overlay" id="settings-modal">
+        <div class="modal">
+            <div class="modal-title">
+                <span>Settings</span>
+                <button class="modal-close" onclick="closeSettings()">×</button>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-label">Groq API Key</div>
+                <input type="password" class="settings-input" id="api-key-input" placeholder="gsk_..."
+                    style="height:38px;resize:none;" />
+                <div class="settings-hint">Your key stays in the browser — never sent to any server except Groq.</div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-label">Live Suggestion Prompt</div>
+                <textarea class="settings-input" id="suggestion-prompt" rows="8"></textarea>
+                <div class="settings-hint">Use {transcript} for recent context and {full_transcript} for full context.
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-label">Chat / Detailed Answer Prompt</div>
+                <textarea class="settings-input" id="chat-prompt" rows="5"></textarea>
+                <div class="settings-hint">Use {full_transcript} for full session context.</div>
+            </div>
+
+            <div class="settings-row">
+                <div class="settings-section">
+                    <div class="settings-label">Suggestion context window (chars)</div>
+                    <input type="number" class="settings-input" id="suggestion-context"
+                        style="height:38px;resize:none;" />
+                </div>
+                <div class="settings-section">
+                    <div class="settings-label">Chat context window (chars)</div>
+                    <input type="number" class="settings-input" id="chat-context" style="height:38px;resize:none;" />
+                </div>
+            </div>
+
+            <div class="settings-row">
+                <div class="settings-section">
+                    <div class="settings-label">Auto-refresh interval (seconds)</div>
+                    <input type="number" class="settings-input" id="refresh-interval"
+                        style="height:38px;resize:none;" />
+                </div>
+                <div class="settings-section">
+                    <div class="settings-label">Transcription language</div>
+                    <input type="text" class="settings-input" id="transcription-lang" style="height:38px;resize:none;"
+                        placeholder="en" />
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn-sm" onclick="resetSettings()">Reset defaults</button>
+                <button class="btn-sm accent" onclick="saveSettings()">Save &amp; close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // ═══════════════════════════════════════════════════
+        // DEFAULT SETTINGS & PROMPTS
+        // ═══════════════════════════════════════════════════
+        const DEFAULTS = {
+            suggestionContext: 4000,
+            chatContext: 12000,
+            refreshInterval: 30,
+            transcriptionLang: 'en',
+
+            suggestionPrompt: `You are an expert meeting assistant. Based on the following recent conversation transcript, generate exactly 3 high-value suggestions to help the user right now.
+
+RECENT TRANSCRIPT:
+{transcript}
+
+INSTRUCTIONS:
+- Each suggestion must have a "type" that fits one of: "question" (good follow-up to ask), "answer" (answers something just raised), "talking_point" (key point to raise), "fact_check" (verify a claim just made), "clarify" (disambiguate something vague), or "insight" (important implication or context).
+- Choose types intelligently based on what just happened. If someone asked a question → prioritize "answer". If a claim was made → prioritize "fact_check". If the conversation is broad → use "talking_point" or "question".
+- Each suggestion has:
+  - "type": one of the types above
+  - "title": 5-10 word actionable headline — standalone useful on its own
+  - "preview": 1-2 sentence summary that delivers value even without clicking
+- Make suggestions specific to what was JUST said, not generic.
+- Vary the 3 types — don't pick all the same type.
+
+Respond ONLY with valid JSON (no markdown, no backticks):
+{"suggestions":[{"type":"...","title":"...","preview":"..."},{"type":"...","title":"...","preview":"..."},{"type":"...","title":"...","preview":"..."}]}`,
+
+            chatPrompt: `You are an expert meeting assistant providing detailed, useful answers. A user is in a live meeting and needs help.
+
+FULL MEETING TRANSCRIPT SO FAR:
+{full_transcript}
+
+Answer the user's question with depth and specificity. Be direct and actionable. Use the transcript context to make your answer highly relevant to what's being discussed. Format clearly with short paragraphs. If the question asks you to elaborate on a suggestion, give a thorough, structured answer with concrete details, examples, or steps as appropriate.`
+        };
+
+        // ═══════════════════════════════════════════════════
+        // STATE
+        // ═══════════════════════════════════════════════════
+        let settings = { ...DEFAULTS };
+        let groqApiKey = '';
+
+        let isRecording = false;
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let audioStream = null;
+        let recordingInterval = null; // flush every 30s
+        let refreshTimer = null;
+        let refreshCountdown = 0;
+
+        let fullTranscript = []; // array of {text, timestamp}
+        let liveBuffer = ''; // interim text during current chunk
+
+        let suggestionBatches = []; // array of {timestamp, suggestions[]}
+        let chatHistory = []; // array of {role, content, timestamp}
+
+        // ═══════════════════════════════════════════════════
+        // SETTINGS
+        // ═══════════════════════════════════════════════════
+        function loadSettings() {
+            try {
+                const saved = localStorage.getItem('twinmind_settings');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    settings = { ...DEFAULTS, ...parsed };
+                }
+                const savedKey = localStorage.getItem('twinmind_key');
+                if (savedKey) groqApiKey = savedKey;
+            } catch (e) { }
+        }
+        function saveSettings() {
+            groqApiKey = document.getElementById('api-key-input').value.trim();
+            settings.suggestionPrompt = document.getElementById('suggestion-prompt').value;
+            settings.chatPrompt = document.getElementById('chat-prompt').value;
+            settings.suggestionContext = parseInt(document.getElementById('suggestion-context').value) || DEFAULTS.suggestionContext;
+            settings.chatContext = parseInt(document.getElementById('chat-context').value) || DEFAULTS.chatContext;
+            settings.refreshInterval = parseInt(document.getElementById('refresh-interval').value) || DEFAULTS.refreshInterval;
+            settings.transcriptionLang = document.getElementById('transcription-lang').value.trim() || 'en';
+
+            localStorage.setItem('twinmind_settings', JSON.stringify(settings));
+            if (groqApiKey) localStorage.setItem('twinmind_key', groqApiKey);
+            closeSettings();
+            showToast('Settings saved', 'success');
+        }
+        function resetSettings() {
+            settings = { ...DEFAULTS };
+            populateSettingsUI();
+            showToast('Reset to defaults');
+        }
+        function populateSettingsUI() {
+            document.getElementById('api-key-input').value = groqApiKey || '';
+            document.getElementById('suggestion-prompt').value = settings.suggestionPrompt;
+            document.getElementById('chat-prompt').value = settings.chatPrompt;
+            document.getElementById('suggestion-context').value = settings.suggestionContext;
+            document.getElementById('chat-context').value = settings.chatContext;
+            document.getElementById('refresh-interval').value = settings.refreshInterval;
+            document.getElementById('transcription-lang').value = settings.transcriptionLang;
+        }
+        function openSettings() {
+            populateSettingsUI();
+            document.getElementById('settings-modal').classList.add('visible');
+        }
+        function closeSettings() {
+            document.getElementById('settings-modal').classList.remove('visible');
+        }
+        document.getElementById('settings-modal').addEventListener('click', function (e) {
+            if (e.target === this) closeSettings();
+        });
+
+        // ═══════════════════════════════════════════════════
+        // TOAST
+        // ═══════════════════════════════════════════════════
+        function showToast(msg, type = '') {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.className = 'toast show' + (type ? ' ' + type : '');
+            setTimeout(() => t.className = 'toast', 2800);
+        }
+
+        // ═══════════════════════════════════════════════════
+        // MIC & AUDIO RECORDING
+        // ═══════════════════════════════════════════════════
+        async function toggleMic() {
+            if (isRecording) {
+                stopRecording();
+            } else {
+                await startRecording();
+            }
+        }
+
+        async function startRecording() {
+            if (!groqApiKey) {
+                openSettings();
+                showToast('Paste your Groq API key first', 'error');
+                return;
+            }
+            try {
+                audioStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+            } catch (e) {
+                showToast('Mic access denied', 'error');
+                return;
+            }
+
+            isRecording = true;
+            setMicUI(true);
+            startChunkRecorder();
+            startRefreshTimer();
+        }
+
+        function stopRecording() {
+            isRecording = false;
+            setMicUI(false);
+
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            clearInterval(recordingInterval);
+            stopRefreshTimer();
+
+            if (audioStream) {
+                audioStream.getTracks().forEach(t => t.stop());
+                audioStream = null;
+            }
+            document.getElementById('next-refresh').textContent = 'auto-refresh in ' + settings.refreshInterval + 's';
+        }
+
+        function setMicUI(recording) {
+            const btn = document.getElementById('mic-btn');
+            const hint = document.getElementById('mic-hint');
+            const dot = document.getElementById('rec-dot');
+            const label = document.getElementById('rec-label');
+            const waveform = document.getElementById('waveform');
+            if (recording) {
+                btn.classList.add('active');
+                hint.textContent = 'Recording… click to stop';
+                dot.classList.add('recording');
+                label.textContent = 'REC';
+                label.style.color = 'var(--red)';
+                waveform.classList.remove('hidden');
+            } else {
+                btn.classList.remove('active');
+                hint.textContent = 'Click mic to start recording';
+                dot.classList.remove('recording');
+                label.textContent = 'IDLE';
+                label.style.color = 'var(--text3)';
+                waveform.classList.add('hidden');
+            }
+        }
+
+        function startChunkRecorder() {
+            audioChunks = [];
+            createMediaRecorder();
+            // Flush every 30 seconds
+            recordingInterval = setInterval(() => {
+                if (mediaRecorder && mediaRecorder.state === 'recording') {
+                    mediaRecorder.stop(); // triggers onstop → transcribe → restart
+                }
+            }, 30000);
+        }
+
+        function createMediaRecorder() {
+            if (!audioStream) return;
+            const mimeType = getSupportedMimeType();
+            try {
+                mediaRecorder = new MediaRecorder(audioStream, mimeType ? { mimeType } : {});
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(audioStream);
+            }
+            audioChunks = [];
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) audioChunks.push(e.data);
+            };
+            mediaRecorder.onstop = async () => {
+                const blob = new Blob(audioChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+                audioChunks = [];
+                if (blob.size > 2000) { // skip tiny/empty blobs
+                    await transcribeBlob(blob);
+                }
+                // Restart recorder if still recording
+                if (isRecording && audioStream) {
+                    createMediaRecorder();
+                    mediaRecorder.start();
+                }
+            };
+            mediaRecorder.start();
+        }
+
+        function getSupportedMimeType() {
+            const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+            for (const t of types) {
+                if (MediaRecorder.isTypeSupported(t)) return t;
+            }
+            return '';
+        }
+
+        // ═══════════════════════════════════════════════════
+        // TRANSCRIPTION via Groq Whisper
+        // ═══════════════════════════════════════════════════
+        async function transcribeBlob(blob) {
+            const formData = new FormData();
+            const ext = blob.type.includes('mp4') ? 'mp4' : blob.type.includes('ogg') ? 'ogg' : 'webm';
+            formData.append('file', blob, `audio.${ext}`);
+            formData.append('model', 'whisper-large-v3');
+            formData.append('language', settings.transcriptionLang);
+            formData.append('response_format', 'json');
+
+            try {
+                const res = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${groqApiKey}` },
+                    body: formData
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    const msg = err?.error?.message || res.statusText;
+                    if (msg.includes('api_key') || res.status === 401) {
+                        showToast('Invalid Groq API key', 'error');
+                    } else {
+                        showToast('Transcription error: ' + msg, 'error');
+                    }
+                    return;
+                }
+                const data = await res.json();
+                const text = (data.text || '').trim();
+                if (text) {
+                    addTranscriptChunk(text);
+                }
+            } catch (e) {
+                showToast('Network error during transcription', 'error');
+            }
+        }
+
+        function addTranscriptChunk(text) {
+            const ts = new Date();
+            fullTranscript.push({ text, timestamp: ts });
+            renderTranscriptChunk({ text, timestamp: ts });
+        }
+
+        function renderTranscriptChunk({ text, timestamp }) {
+            document.getElementById('transcript-empty').style.display = 'none';
+            const container = document.getElementById('transcript-chunks');
+            const div = document.createElement('div');
+            div.className = 'transcript-chunk current';
+            div.innerHTML = `<div class="chunk-time">${formatTime(timestamp)}</div>${escHtml(text)}`;
+            container.appendChild(div);
+            // Scroll to bottom
+            const body = document.getElementById('transcript-body');
+            body.scrollTop = body.scrollHeight;
+            // Remove "current" class after next chunk
+            setTimeout(() => div.classList.remove('current'), 31000);
+        }
+
+        // ═══════════════════════════════════════════════════
+        // AUTO REFRESH TIMER
+        // ═══════════════════════════════════════════════════
+        function startRefreshTimer() {
+            refreshCountdown = settings.refreshInterval;
+            updateCountdownUI();
+            refreshTimer = setInterval(() => {
+                refreshCountdown--;
+                updateCountdownUI();
+                if (refreshCountdown <= 0) {
+                    refreshCountdown = settings.refreshInterval;
+                    if (isRecording && fullTranscript.length > 0) {
+                        refreshSuggestions();
+                    }
+                }
+            }, 1000);
+        }
+        function stopRefreshTimer() {
+            clearInterval(refreshTimer);
+            refreshTimer = null;
+        }
+        function updateCountdownUI() {
+            if (!isRecording) return;
+            document.getElementById('next-refresh').textContent = `auto-refresh in ${refreshCountdown}s`;
+        }
+
+        // ═══════════════════════════════════════════════════
+        // SUGGESTIONS
+        // ═══════════════════════════════════════════════════
+        async function refreshSuggestions() {
+            if (!groqApiKey) { openSettings(); return; }
+            if (fullTranscript.length === 0) {
+                showToast('No transcript yet — start recording first');
+                return;
+            }
+
+            const btn = document.getElementById('reload-btn');
+            btn.disabled = true;
+            btn.classList.add('spinning');
+
+            const recentText = getRecentTranscript(settings.suggestionContext);
+            const fullText = getFullTranscript(settings.chatContext);
+
+            const prompt = settings.suggestionPrompt
+                .replace('{transcript}', recentText)
+                .replace('{full_transcript}', fullText);
+
+            try {
+                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${groqApiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'meta-llama/llama-4-maverick-17b-128e-instruct',
+                        max_tokens: 800,
+                        temperature: 0.65,
+                        messages: [{ role: 'user', content: prompt }]
+                    })
+                });
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    showToast('Suggestions error: ' + (err?.error?.message || res.statusText), 'error');
+                    return;
+                }
+                const data = await res.json();
+                const raw = data.choices?.[0]?.message?.content || '';
+                let parsed;
+                try {
+                    const cleaned = raw.replace(/```json|```/g, '').trim();
+                    parsed = JSON.parse(cleaned);
+                } catch (e) {
+                    showToast('Could not parse suggestions response', 'error');
+                    console.error('Raw response:', raw);
+                    return;
+                }
+                const suggestions = parsed.suggestions || [];
+                if (suggestions.length > 0) {
+                    addSuggestionBatch(suggestions);
+                    // reset countdown
+                    refreshCountdown = settings.refreshInterval;
+                }
+            } catch (e) {
+                showToast('Network error fetching suggestions', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.classList.remove('spinning');
+            }
+        }
+
+        function addSuggestionBatch(suggestions) {
+            const ts = new Date();
+            suggestionBatches.unshift({ timestamp: ts, suggestions });
+            renderSuggestionBatches();
+        }
+
+        function renderSuggestionBatches() {
+            document.getElementById('suggestions-empty').style.display = 'none';
+            document.getElementById('batches-count').textContent = suggestionBatches.length + ' BATCH' + (suggestionBatches.length !== 1 ? 'ES' : '');
+
+            const list = document.getElementById('suggestions-list');
+            list.innerHTML = '';
+
+            suggestionBatches.forEach((batch, batchIdx) => {
+                const batchDiv = document.createElement('div');
+                batchDiv.className = 'suggestion-batch';
+
+                const label = document.createElement('div');
+                label.className = 'batch-label';
+                label.textContent = batchIdx === 0 ? `Latest — ${formatTime(batch.timestamp)}` : formatTime(batch.timestamp);
+                batchDiv.appendChild(label);
+
+                const cards = document.createElement('div');
+                cards.className = 'batch-cards';
+
+                batch.suggestions.forEach((s, i) => {
+                    const card = document.createElement('div');
+                    card.className = 'suggestion-card' + (batchIdx > 0 ? ' faded' : '');
+                    card.onclick = () => clickSuggestion(s);
+
+                    const typeClass = {
+                        question: 'badge-question',
+                        answer: 'badge-answer',
+                        talking_point: 'badge-talking',
+                        fact_check: 'badge-factcheck',
+                        clarify: 'badge-clarify',
+                        insight: 'badge-insight'
+                    }[s.type] || 'badge-question';
+
+                    const typeLabel = (s.type || 'question').replace('_', ' ');
+
+                    card.innerHTML = `
+        <div class="card-type-badge ${typeClass}">${escHtml(typeLabel)}</div>
+        <div class="card-content">
+          <div class="card-title">${escHtml(s.title)}</div>
+          <div class="card-preview">${escHtml(s.preview)}</div>
+        </div>`;
+                    cards.appendChild(card);
+                });
+
+                batchDiv.appendChild(cards);
+                list.appendChild(batchDiv);
+            });
+
+            // Scroll to top of suggestions
+            document.getElementById('suggestions-body').scrollTop = 0;
+        }
+
+        function clickSuggestion(s) {
+            const question = `[${(s.type || 'question').replace('_', ' ').toUpperCase()}] ${s.title}\n\n${s.preview}`;
+            sendChatMessage(question, true);
+        }
+
+        // ═══════════════════════════════════════════════════
+        // CHAT
+        // ═══════════════════════════════════════════════════
+        function handleChatKey(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendChat();
+            }
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            autoResize(input);
+            sendChatMessage(text, false);
+        }
+
+        async function sendChatMessage(userText, fromSuggestion) {
+            if (!groqApiKey) { openSettings(); return; }
+
+            // Hide empty state
+            document.getElementById('chat-empty').style.display = 'none';
+            const btn = document.getElementById('send-btn');
+            btn.disabled = true;
+
+            const ts = new Date();
+            chatHistory.push({ role: 'user', content: userText, timestamp: ts });
+            renderChatMessage('user', userText, ts);
+
+            const fullText = getFullTranscript(settings.chatContext);
+            const systemPrompt = settings.chatPrompt.replace('{full_transcript}', fullText || 'No transcript yet.');
+
+            // Build messages for API
+            const messages = [
+                { role: 'system', content: systemPrompt },
+                ...chatHistory.filter(m => m.role !== 'system').map(m => ({ role: m.role, content: m.content }))
+            ];
+
+            // Create streaming assistant message
+            const assistantTs = new Date();
+            const msgEl = renderChatMessage('assistant', '', assistantTs, true);
+
+            try {
+                const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${groqApiKey}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'meta-llama/llama-4-maverick-17b-128e-instruct',
+                        max_tokens: 1000,
+                        temperature: 0.4,
+                        stream: true,
+                        messages
+                    })
+                });
+
+                if (!res.ok) {
+                    const err = await res.json().catch(() => ({}));
+                    msgEl.querySelector('.chat-msg-bubble').textContent = 'Error: ' + (err?.error?.message || res.statusText);
+                    msgEl.querySelector('.chat-msg-bubble').classList.remove('streaming');
+                    return;
+                }
+
+                const reader = res.body.getReader();
+                const decoder = new TextDecoder();
+                let fullContent = '';
+                const bubble = msgEl.querySelector('.chat-msg-bubble');
+
+                while (true) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    const chunk = decoder.decode(value);
+                    const lines = chunk.split('\n');
+                    for (const line of lines) {
+                        if (line.startsWith('data: ')) {
+                            const data = line.slice(6).trim();
+                            if (data === '[DONE]') continue;
+                            try {
+                                const parsed = JSON.parse(data);
+                                const delta = parsed.choices?.[0]?.delta?.content || '';
+                                if (delta) {
+                                    fullContent += delta;
+                                    bubble.textContent = fullContent;
+                                    scrollChatToBottom();
+                                }
+                            } catch (e) { }
+                        }
+                    }
+                }
+
+                bubble.classList.remove('streaming');
+                chatHistory.push({ role: 'assistant', content: fullContent, timestamp: assistantTs });
+            } catch (e) {
+                msgEl.querySelector('.chat-msg-bubble').textContent = 'Network error. Please try again.';
+                msgEl.querySelector('.chat-msg-bubble').classList.remove('streaming');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        function renderChatMessage(role, text, ts, streaming = false) {
+            const container = document.getElementById('chat-messages');
+            const div = document.createElement('div');
+            div.className = `chat-msg ${role}`;
+            div.innerHTML = `
+    <div class="chat-msg-label">${role === 'user' ? 'YOU' : 'TWINMIND'}</div>
+    <div class="chat-msg-bubble${streaming ? ' streaming' : ''}">${escHtml(text)}</div>
+    <div class="chat-msg-time">${formatTime(ts)}</div>`;
+            container.appendChild(div);
+            scrollChatToBottom();
+            return div;
+        }
+
+        function scrollChatToBottom() {
+            const c = document.getElementById('chat-messages');
+            c.scrollTop = c.scrollHeight;
+        }
+
+        // ═══════════════════════════════════════════════════
+        // EXPORT
+        // ═══════════════════════════════════════════════════
+        function exportSession() {
+            const session = {
+                exported_at: new Date().toISOString(),
+                transcript: fullTranscript.map(c => ({
+                    timestamp: c.timestamp.toISOString(),
+                    text: c.text
+                })),
+                suggestion_batches: suggestionBatches.map(b => ({
+                    timestamp: b.timestamp.toISOString(),
+                    suggestions: b.suggestions
+                })),
+                chat_history: chatHistory.map(m => ({
+                    role: m.role,
+                    timestamp: m.timestamp?.toISOString?.() || '',
+                    content: m.content
+                }))
+            };
+
+            const json = JSON.stringify(session, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `twinmind-session-${formatFileDate()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Session exported', 'success');
+        }
+
+        // ═══════════════════════════════════════════════════
+        // HELPERS
+        // ═══════════════════════════════════════════════════
+        function getRecentTranscript(maxChars) {
+            const all = fullTranscript.map(c => c.text).join('\n');
+            return all.slice(-maxChars);
+        }
+        function getFullTranscript(maxChars) {
+            const all = fullTranscript.map(c => `[${formatTime(c.timestamp)}] ${c.text}`).join('\n');
+            return all.slice(-maxChars);
+        }
+        function formatTime(d) {
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        function formatFileDate() {
+            const d = new Date();
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+        }
+        function pad(n) { return String(n).padStart(2, '0'); }
+        function escHtml(str) {
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        }
+        function autoResize(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+        }
+
+        // ═══════════════════════════════════════════════════
+        // INIT
+        // ═══════════════════════════════════════════════════
+        loadSettings();
+        if (!groqApiKey) {
+            // Prompt key on first load
+            setTimeout(() => {
+                openSettings();
+                showToast('Paste your Groq API key to get started');
+            }, 500);
+        }
+    </script>
+</body>
+
+</html>

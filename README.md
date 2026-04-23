@@ -3,7 +3,7 @@
 > AI-powered meeting copilot that listens to live audio and surfaces 3 contextual suggestions every 30 seconds.
 
 **Live demo:** https://classy-marshmallow-65532e.netlify.app  
-**Stack:** Vanilla HTML/CSS/JS · Groq Whisper Large V3 · Llama 4 Maverick (via Groq)
+**Stack:** Vanilla HTML/CSS/JS · Groq Whisper Large V3 · GPT-OSS 120B (via Groq)
 
 ---
 
